@@ -7,7 +7,9 @@ An interactive 3D tour of the electrical system in my small tracked robot.
 - Drag to turn the robot, pinch or scroll to zoom
 - Tap a part or its name to see its exact name, photo, job and limits
 - "Open up" lifts the parts apart
+- Follow the full circuit: tap a colour to light up one road, in the drawing and in 3D
 - Move the battery gauge to see what the brain reads
+- See the voltages, currents, charging, pins, signals, real faults and all limits
 
 Positions are simplified.
 
