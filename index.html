@@ -32,6 +32,8 @@ button:disabled{opacity:.4;cursor:default}
 #find::-webkit-scrollbar,#deck::-webkit-scrollbar{display:none}
 section{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;padding:16px 16px 24px}
 h2{font-size:32px;font-weight:700}
+h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;font-size:23px;line-height:1.1;margin:0}
+.sub{border-top:3px solid var(--line);margin-top:20px;padding-top:16px;max-width:600px}
 .name{color:var(--soft);margin:2px 0 12px}
 .top{display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:14px;align-items:start}
 .top img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;display:block}
@@ -58,7 +60,7 @@ svg text{font:600 14px Barlow,sans-serif;fill:var(--ink)}svg .s{fill:var(--soft)
 #nav button:last-child{justify-self:end;background:var(--ink);color:var(--bg)}#nav button:first-child{justify-self:start}
 #count{font-variant-numeric:tabular-nums;color:var(--soft)}
 @media(max-width:480px){.lab svg text{font-size:20px}#full{display:none}h1{font-size:18px;top:18px}.tag{font-size:13px;padding:5px 6px}}
-@media(min-width:900px){body{grid-template:auto minmax(0,1fr) auto/minmax(0,var(--c,57fr)) minmax(0,var(--d,43fr));grid-template-areas:"stage find" "stage deck" "stage nav"}#find{border-top:0}section{padding:22px 28px 28px}h2{font-size:42px}h1{font-size:26px;left:22px;top:16px}.top{grid-template-columns:minmax(0,1fr) 170px}.tag{font-size:15px}}
+@media(min-width:900px){body{grid-template:auto minmax(0,1fr) auto/minmax(0,var(--c,57fr)) minmax(0,var(--d,43fr));grid-template-areas:"stage find" "stage deck" "stage nav"}#find{flex-wrap:wrap;overflow:visible;border-top:0}section{padding:22px 28px 28px}h2{font-size:42px}h1{font-size:26px;left:22px;top:16px}.top{grid-template-columns:minmax(0,1fr) 170px}.tag{font-size:15px}}
 @media(max-height:520px) and (max-width:899px){body{grid-template:auto minmax(0,1fr) auto/minmax(0,var(--c,50fr)) minmax(0,var(--d,50fr));grid-template-areas:"stage find" "stage deck" "stage nav"}}
 #grip{position:fixed;z-index:3;touch-action:none;display:grid;place-items:center;border-radius:6px}
 #grip::before{content:"";background:var(--ink);border:2px solid var(--bg);border-radius:6px;width:52px;height:9px}
@@ -78,7 +80,7 @@ body{grid-template:auto minmax(0,1fr) auto/minmax(0,var(--c,48fr)) minmax(0,var(
 body.solo{grid-template:minmax(0,1fr)/minmax(0,1fr);grid-template-areas:"stage"}
 #find{flex-wrap:nowrap;overflow-x:auto;padding:4px 10px;gap:5px}#find button{min-height:32px;padding:0 10px;font-size:13px}
 #nav{padding:4px 10px}#nav button{min-height:34px;font-size:14px}
-#deck section{padding:8px 14px 14px}#deck h2{font-size:22px}.name{margin:0 0 6px;font-size:14px}
+#deck section{padding:8px 14px 14px}#deck h2{font-size:22px}#deck h3{font-size:18px}#deck .sub{margin-top:12px;padding-top:10px}.name{margin:0 0 6px;font-size:14px}
 #deck .top{grid-template-columns:minmax(0,1fr) 84px;gap:10px}#deck .top img{margin:0}
 #deck p,#deck li{font-size:15px;line-height:1.4}#deck p{margin-bottom:6px}#deck ul{margin-bottom:8px}
 .tools{top:6px;right:14px;gap:6px}.tools button{min-height:34px;padding:0 10px;font-size:13px}#stage h1,#full{display:none}.tag{font-size:12px;padding:4px 6px}.tag.now{font-size:13px}#hint{display:none}}
@@ -110,46 +112,39 @@ body.solo{grid-template:minmax(0,1fr)/minmax(0,1fr);grid-template-areas:"stage"}
 {
 const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-/* ---------- slides: id, chip, title, exact name, parts lit, wires lit, camera [turn, height, distance], text ---------- */
+/* ---------- slides: id, chip, title, exact name, parts lit, wires lit, camera [turn, height, distance], text, extra parts x on the same slide ---------- */
 const S=[
-{id:'whole',c:'Whole system',t:'Follow the electricity',n:'From two battery cells to moving tracks',p:'*',w:'cell main power five vm motor',cam:[.75,.72,40],
+{id:'whole',c:'Full circuit',t:'Follow the electricity',n:'From two battery cells to moving tracks',p:'*',w:'cell mid main power vm sense five motor signal logic gpow ground sgnd',cam:[.75,.72,40],lab:'schema',
  b:`<p>Electricity takes one road, then splits in three.</p><ul><li><b>Battery</b>, then <b>protection board</b>, then <b>switch</b></li><li>One branch goes straight to the <b>motor driver</b></li><li>Two branches go through <b>converters</b>: one feeds the laser, one feeds the brain</li></ul>`},
-{id:'circuit',c:'Full circuit',t:'The full circuit',n:'The parts and wires the robot drives with',p:'*',w:'cell mid main power vm sense five motor signal logic gpow ground sgnd',o:1,cam:[.6,.95,38],lab:'schema',
- b:''},
-{id:'volts',c:'Voltages',t:'Three voltages',n:'Battery voltage, 5 V and 3.3 V',p:'convA convB driver brain lidar gyro',w:'main power vm five logic gpow',cam:[.6,.85,33],
- b:`<p>Each part needs its own voltage. Too much destroys it, too little makes it restart.</p><table class="tb"><tr><td>6.4 to 8.4 V</td><td>straight from the battery: motor driver, motors, both converters</td></tr><tr><td>5 V</td><td>from the converters: laser (4.8 to 5.2 V) and brain board</td></tr><tr><td>3.3 V</td><td>made on the brain board: its chip, the motion sensor, the logic of the driver and all signals</td></tr></table><ul><li>A converter needs about 1 to 1.5 V <b>more</b> at its input than it gives out. So at 6.4 V it is close to its limit too</li><li>A brain pin takes 3.3 V at most, and reads well only up to about 2.5 V</li><li>The USB cable also brings 5 V. So <b>never battery and USB cable together</b></li></ul>`},
-{id:'amps',c:'Current',t:'Who uses how much',n:'From datasheets and calculation, not measured',p:'battery driver motorL motorR lidar brain',w:'cell main power five vm motor',cam:[.75,.8,34],lab:'amps',
- b:`<p>Voltage pushes, current flows. Each part takes only the current it needs, but every wire and board has a maximum.</p>`},
+{id:'volts',c:'Voltage, current',t:'Voltage and current',n:'Three voltages, and who uses how much',p:'battery convA convB driver brain lidar gyro motorL motorR',w:'cell main power vm five logic gpow motor',cam:[.65,.85,35],
+ b:`<p>Each part needs its own voltage. Too much destroys it, too little makes it restart.</p><table class="tb"><tr><td>6.4 to 8.4 V</td><td>straight from the battery: motor driver, motors, both converters</td></tr><tr><td>5 V</td><td>from the converters: laser (4.8 to 5.2 V) and brain board</td></tr><tr><td>3.3 V</td><td>made on the brain board: its chip, the motion sensor, the logic of the driver and all signals</td></tr></table><ul><li>A brain pin takes 3.3 V at most, and reads well only up to about 2.5 V</li><li>The USB cable also brings 5 V. So <b>never battery and USB cable together</b></li></ul>`,
+ x:[{id:'amps',t:'Who uses how much',n:'From datasheets and calculation, not measured',lab:'amps',b:`<p>Voltage pushes, current flows. Each part takes only the current it needs, but every wire and board has a maximum.</p>`}]},
 {id:'battery',c:'Battery',t:'Battery',n:'2 × BAK 18650 Li-ion cells',img:'battery',p:'battery',w:'cell',cam:[.5,.55,20],
- b:`<p>Stores the energy. The cells are in <b>series</b>, end to end, so their voltages add up.</p><ul><li>3.6 V each, <b>7.2 V together</b>, 8.4 V when full</li><li>2.5 Ah, about 18 Wh</li></ul>`},
-{id:'charging',c:'Charging',t:'Charging the cells',n:'XTAR ANT MC1 Plus charger, 5 V USB, 0.5 or 1 A',p:'battery',w:'',cam:[.5,.55,20],lab:'charge',
- b:`<p>Two steps. First a <b>constant current</b>. Then a <b>constant voltage</b> of 4.2 V, while the current gets smaller and smaller.</p><ul><li>Full is <b>4.2 V per cell</b>. More damages it</li><li>The <b>C-rate</b> compares the current with the size of the cell: 2.5 A would be 1 C</li><li>Both cells must stay equal: the board cuts as soon as the <b>first</b> one is empty</li></ul>`},
-{id:'protection',c:'Protection',t:'Protection board',n:'HXYP-2S-A18, 2 cells, 4 A',img:'protection',p:'protection',w:'cell main',cam:[-.5,.75,17],
- b:`<p>The guard. It opens electronic switches when the battery is in danger.</p><ul><li>Cuts at a short circuit</li><li>Cuts when the cells are too empty, about 6.0 V together</li><li>A thin third wire goes to the <b>middle</b> of the two cells, so it sees each cell alone</li><li>It is the <b>last</b> guard: the program stops the motors earlier</li></ul>`},
-{id:'switch',c:'Switch',t:'Main switch',n:'DS12A',img:'switch',p:'switch',w:'main',cam:[-.9,.6,16],
- b:`<p>Cuts all the power by hand, in the plus wire.</p><ul><li>The surest way to stop the robot</li></ul>`},
+ b:`<p>Stores the energy. The cells are in <b>series</b>, end to end, so their voltages add up.</p><ul><li>3.6 V each, <b>7.2 V together</b>, 8.4 V when full</li><li>2.5 Ah, about 18 Wh</li></ul>`,
+ x:[{id:'charging',t:'Charging',n:'XTAR ANT MC1 Plus charger, 5 V USB, 0.5 or 1 A',lab:'charge',b:`<p>Two steps. First a <b>constant current</b>. Then a <b>constant voltage</b> of 4.2 V, while the current gets smaller and smaller.</p><ul><li>Full is <b>4.2 V per cell</b>. More damages it</li><li>The <b>C-rate</b> compares the current with the size of the cell: 2.5 A would be 1 C</li><li>Both cells must stay equal: the board cuts as soon as the <b>first</b> one is empty</li></ul>`}]},
+{id:'protection',c:'Protection, switch',t:'Protection and switch',n:'Two ways to cut the power',p:'protection switch',w:'cell main',cam:[-.75,.75,22],
+ b:``,
+ x:[{id:'protection',t:'Protection board',n:'HXYP-2S-A18, 2 cells, 4 A',img:'protection',b:`<p>The guard. It opens electronic switches when the battery is in danger.</p><ul><li>Cuts at a short circuit</li><li>Cuts when the cells are too empty, about 6.0 V together</li><li>A thin third wire goes to the <b>middle</b> of the two cells, so it sees each cell alone</li><li>It is the <b>last</b> guard: the program stops the motors earlier</li></ul>`},
+  {id:'switch',t:'Main switch',n:'DS12A',img:'switch',b:`<p>Cuts all the power by hand, in the plus wire.</p><ul><li>The surest way to stop the robot</li></ul>`}]},
 {id:'converters',c:'Converters',t:'Two converters',n:'2 × LM2596 step-down (buck) board',img:'converters',p:'convA convB',w:'power five',cam:[-.6,.8,19],
- b:`<p>They turn 6 to 8.4 V into a steady 5 V, by switching on and off about 150,000 times a second.</p><ul><li><b>A feeds the laser</b>, up to 0.8 A for a moment at start-up</li><li><b>B feeds the brain</b>, so a surge from the laser does not reach it directly</li><li>A small screw sets the 5 V. It is set with the multimeter before anything is connected</li></ul>`},
-{id:'brain',c:'Brain',t:'Brain',n:'Wemos S2 Mini with ESP32-S2',img:'brain',p:'brain',w:'signal b5',cam:[.35,.85,17],
- b:`<p>A small computer that does everything: it reads the sensors, draws the map, plans the way and orders the motors.</p><ul><li>Runs on 5 V from converter B and makes its own 3.3 V</li></ul>`},
-{id:'pins',c:'Pins',t:'The pins of the brain',n:'Which pin does what. Tap a line to see its wire',p:'brain driver lidar gyro r47 r15 joint',at:'brain driver',lead:1,w:'signal logic gpow b5',cam:[.3,.95,24],lab:'pins',
- b:''},
+ b:`<p>They turn 6 to 8.4 V into a steady 5 V, by switching on and off about 150,000 times a second.</p><ul><li><b>A feeds the laser</b>, up to 0.8 A for a moment at start-up</li><li><b>B feeds the brain</b>, so a surge from the laser does not reach it directly</li><li>A small screw sets the 5 V. It is set with the multimeter before anything is connected</li><li>A converter needs about 1 to 1.5 V <b>more</b> at its input than it gives out. So at 6.4 V it is close to its limit too</li></ul>`},
+{id:'brain',c:'Brain, pins',t:'Brain',n:'Wemos S2 Mini with ESP32-S2',img:'brain',p:'brain driver lidar gyro r47 r15 joint',at:'brain driver',lead:1,w:'signal logic gpow b5',cam:[.3,.95,24],
+ b:`<p>A small computer that does everything: it reads the sensors, draws the map, plans the way and orders the motors.</p><ul><li>Runs on 5 V from converter B and makes its own 3.3 V</li></ul>`,
+ x:[{id:'pins',t:'Its pins',n:'Tap a line to see its wire',lab:'pins',b:``}]},
 {id:'signals',c:'Signals',t:'How the parts talk',n:'UART, I2C, PWM and one analog pin',p:'brain driver lidar gyro r47 r15 joint',at:'brain driver',lead:1,w:'signal',cam:[.3,.95,24],lab:'sig',
  b:`<p>All signals are 3.3 V. Four different ways, each for its own job.</p>`},
 {id:'driver',c:'Motor driver',t:'Motor driver',n:'TB6612FNG on a Pololu 713 board',img:'driver',p:'driver motorL motorR',w:'vm motor order',cam:[.95,.7,23],
- b:`<p>Takes weak orders from the brain and switches the strong motor current. Inside are two <b>H-bridges</b>, one per motor.</p><ul><li>About 1 A steady per motor, 3 A for a moment</li><li>Never both switches on one side: that is a short circuit</li></ul>`},
-{id:'switching',c:'Dead time',t:'Switching a motor safely',n:'Dead time, diodes and soft start',p:'driver motorL motorR',w:'motor order',cam:[.95,.7,23],lab:'dead',
- b:`<p>A motor is a <b>coil</b>. Switching it on and off hard is dangerous for the driver. Three things protect it.</p>`},
+ b:`<p>Takes weak orders from the brain and switches the strong motor current. Inside are two <b>H-bridges</b>, one per motor.</p><ul><li>About 1 A steady per motor, 3 A for a moment</li><li>Never both switches on one side: that is a short circuit</li></ul>`,
+ x:[{id:'switching',t:'Switching a motor safely',n:'Dead time, diodes and soft start',lab:'dead',b:`<p>A motor is a <b>coil</b>. Switching it on and off hard is dangerous for the driver. Three things protect it.</p>`}]},
 {id:'motors',c:'Motors',t:'Motors and tracks',n:'2 × 33GB-520-18.7F, 12 V, 320 turns a minute',img:'motors',p:'motorL motorR tracks',w:'motor',cam:[.7,.6,34],
  b:`<p>One motor per track. The robot has no steering wheel: it steers by the <b>difference</b> between the tracks.</p><ul><li>Made for 12 V, but they get the battery voltage, at most 60 % of the time: slower, and much less current</li><li>The gearbox trades speed for force, 18.7 to 1</li><li>A blocked motor draws the most current</li></ul>`},
-{id:'laser',c:'Laser',t:'Laser scanner',n:'Slamtec RPLIDAR C1',img:'lidar',p:'lidar',w:'a5 uart',cam:[.6,.5,24],
- b:`<p>Sends out light and times its return. That gives the distance to the walls.</p><ul><li>10 turns a second, about 500 distances a turn</li><li>5 V from converter A</li><li>Two data wires to the brain (<b>UART</b>, pins 13 and 14)</li></ul>`},
-{id:'gyro',c:'Motion sensor',t:'Motion sensor',n:'MPU6050, gyroscope and accelerometer',img:'gyro',p:'gyro brain',w:'i2c',cam:[-.35,.8,17],
- b:`<p>Feels how fast the robot turns, and whether it tips over.</p><ul><li>Two data wires to the brain (<b>I2C</b>, pins 11 and 12)</li><li>Powered from two pins of the brain</li><li>Drifts slowly, so the laser keeps correcting it</li></ul>`},
-{id:'resistors',c:'Two resistors',t:'Two resistors',n:'47 kΩ and 15 kΩ, together a voltage divider',img:'resistors',p:'r47 r15 joint vin gnd brain driver',at:'r47 r15 r47 r15 brain driver',w:'sense pin sgnd',cam:[.12,1.02,13.5],lab:'path',
- b:`<p>They sit in a row between <b>battery plus</b> and <b>ground</b>. The brain measures at the <b>joint</b> in the middle.</p>`},
-{id:'gauge',c:'Battery gauge',t:'Measuring the battery',n:'What the two resistors are for',p:'r47 r15 joint brain',at:'r47 r15 brain',lead:1,w:'sense pin sgnd',cam:[.2,.95,14],lab:'gauge',
- b:`<p>The brain cannot measure 8.4 V: that would damage its pin. Two resistors share the voltage, so the pin sees only about a quarter.</p><ul><li>The robot's own Wi-Fi disturbs single readings, so the <b>middle of 9 readings</b> counts</li></ul>`},
+{id:'laser',c:'Laser, motion',t:'Laser and motion sensor',n:'How the robot sees and feels',p:'lidar gyro brain',w:'a5 uart i2c gpow',cam:[-.15,.6,28],
+ b:``,
+ x:[{id:'laser',t:'Laser scanner',n:'Slamtec RPLIDAR C1',img:'lidar',b:`<p>Sends out light and times its return. That gives the distance to the walls.</p><ul><li>10 turns a second, about 500 distances a turn</li><li>5 V from converter A</li><li>Two data wires to the brain (<b>UART</b>, pins 13 and 14)</li></ul>`},
+  {id:'gyro',t:'Motion sensor',n:'MPU6050, gyroscope and accelerometer',img:'gyro',b:`<p>Feels how fast the robot turns, and whether it tips over.</p><ul><li>Two data wires to the brain (<b>I2C</b>, pins 11 and 12)</li><li>Powered from two pins of the brain</li><li>Drifts slowly, so the laser keeps correcting it</li></ul>`}]},
+{id:'resistors',c:'Battery gauge',t:'Reading the battery',n:'47 kΩ and 15 kΩ, together a voltage divider',img:'resistors',p:'r47 r15 joint vin gnd brain driver',at:'r47 r15 r47 r15 brain driver',w:'sense pin sgnd',cam:[.12,1.02,13.5],lab:'path',
+ b:`<p>The brain cannot measure 8.4 V: that would damage its pin. So two resistors sit in a row between <b>battery plus</b> and <b>ground</b> and share the voltage. The brain measures at the <b>joint</b> in the middle.</p>`,
+ x:[{id:'gauge',t:'What the pin sees',n:'Only about a quarter of the battery voltage',lab:'gauge',b:`<ul><li>The robot's own Wi-Fi disturbs single readings, so the <b>middle of 9 readings</b> counts</li></ul>`}]},
 {id:'limits',c:'All limits',t:'Every limit on one page',n:'The numbers this robot must respect',p:'*',w:'',cam:[.75,.72,40],
  b:`<table class="tb"><tr><th colspan="2">Battery, both cells together</th></tr><tr><td>8.4 V</td><td>full</td></tr><tr><td>7.0 V</td><td>the laptop's old command starts no drive below this</td></tr><tr><td>6.8 V</td><td>after a cut-off, the motors are allowed again above this</td></tr><tr><td>6.7 V</td><td>the robot goes home</td></tr><tr><td>6.5 V</td><td>it ends the drive</td></tr><tr><td>6.4 V</td><td>it switches the motors off</td></tr><tr><td>About 6.0 V</td><td>the protection board cuts everything</td></tr><tr><th colspan="2">Current</th></tr><tr><td>4 A</td><td>protection board</td></tr><tr><td>6 A</td><td>switch</td></tr><tr><td>2 A</td><td>each converter</td></tr><tr><td>1 A</td><td>motor driver, per motor, all the time (3 A for a moment)</td></tr><tr><td>0.8 A</td><td>what the laser takes for a moment at start-up</td></tr><tr><th colspan="2">Motors</th></tr><tr><td>60 %</td><td>most power the program ever gives</td></tr><tr><td>0.4 s</td><td>soft start, from zero to 60 %</td></tr><tr><td>About 20 %</td><td>below this a motor only hums</td></tr><tr><td>20,000 a second</td><td>PWM, too high to hear</td></tr><tr><td>0.3 s</td><td>without fresh orders the motors stop</td></tr><tr><th colspan="2">Pins of the brain</th></tr><tr><td>3.3 V</td><td>the most a pin survives</td></tr><tr><td>About 2.5 V</td><td>the most it can read well</td></tr><tr><td>2.03 V</td><td>what it sees when the battery is full</td></tr><tr><th colspan="2">By hand</th></tr><tr><td>5.0 to 5.2 V</td><td>measure this before the laser is plugged in</td></tr><tr><td>Never</td><td>battery and USB cable together</td></tr></table>`}
 ];
@@ -165,7 +160,11 @@ dead:`<div class="row" id="dk"></div><svg viewBox="0 0 560 176" role="img" aria-
 path:`<div class="row" id="pb"></div><p class="out" id="po"></p>`,
 gauge:`<label>Battery voltage<input type="range" id="gv" min="5.8" max="8.4" step=".1" value="8.4"></label><svg viewBox="0 0 560 150" role="img" aria-label="Two resistors share the battery voltage"><g id="gs"></g></svg><p class="out" id="go"></p>`
 };
-$('deck').innerHTML=S.map(s=>`<section id="s-${s.id}" aria-label="${s.t}"><div class="${s.img?'top':''}"><div><h2>${s.t}</h2><p class="name">${s.n}</p></div>${s.img?`<img src="img/${s.img}.jpg" alt="Photo of the real part: ${s.n}">`:''}</div>${s.b}${s.lab?`<div class="lab">${LAB[s.lab]}</div>`:''}</section>`).join('');
+const bit=(s,h)=>`<div class="${s.img?'top':''}"><div><${h}>${s.t}</${h}><p class="name">${s.n}</p></div>${s.img?`<img src="img/${s.img}.jpg" alt="Photo of the real part: ${s.n}">`:''}</div>${s.b}${s.lab?`<div class="lab">${LAB[s.lab]}</div>`:''}`;
+$('deck').innerHTML=S.map(s=>`<section id="s-${s.id}" aria-label="${s.t}">${bit(s,'h2')}${(s.x||[]).map(q=>`<div class="sub" id="x-${q.id}">${bit(q,'h3')}</div>`).join('')}</section>`).join('');
+/* which slide holds a part, and going straight to it */
+const where=k=>S.findIndex(s=>s.id===k||(s.x||[]).some(q=>q.id===k));
+function goTo(k,jump){const i=where(k);if(i<0)return;show(i,jump);const c=$('s-'+S[i].id),q=$('x-'+k);c.scrollTop=q&&(S[i].b||S[i].x[0].id!==k)?c.scrollTop+q.getBoundingClientRect().top-c.getBoundingClientRect().top-8:0}
 $('find').innerHTML=S.map((s,i)=>`<button data-i="${i}" aria-pressed="false">${s.c}</button>`).join('');
 
 let cur=0,drive=[0,0],open=0,openTo=0,want=0;
@@ -218,7 +217,7 @@ function circuit(k,o){const op=q=>k==='all'||k===q?1:.13,col={bat:'var(--red)',f
  +`<circle cx="340" cy="306" r="5" fill="var(--ink)"/><rect x="98" y="380" width="230" height="28" rx="6" fill="none" stroke="var(--soft)" stroke-width="2" stroke-dasharray="5 5"/>`
  +t(213,399,'USB, only without battery','middle')+t(68,86,'6.4 to 8.4 V')+t(69,206,'5 V')+t(228,206,'5 V')+t(170,266,'13, 14')+t(170,336,'11, 12')+t(170,353,'5, 4')+t(270,261,'7 pins','end')+t(270,278,'40','end')+t(270,311,'1','end');
  $('so2').textContent=o.t}
-const circuit0=tabs('sl',LY,circuit),goBox=e=>{const b=e.target.closest('[data-go]');if(b)show(S.findIndex(q=>q.id===b.dataset.go))};
+const circuit0=tabs('sl',LY,circuit),goBox=e=>{const b=e.target.closest('[data-go]');if(b)goTo(b.dataset.go)};
 $('sg').onclick=goBox;$('sg').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goBox(e)}};
 
 $('am').innerHTML=[['Both motors',.4,2,'0.4 to 2 A or more'],['Laser',.23,.8,'0.23 to 0.8 A'],['Brain, sensor',.1,.25,'0.1 to 0.25 A']].map(([n,a,b,t])=>`<div class="bar" style="grid-template-columns:104px minmax(0,1fr) 92px"><span>${n}</span><span style="position:relative;display:block;height:18px"><i style="position:absolute;inset:0 auto 0 0;width:${b*50}%;opacity:.3"></i><i style="position:absolute;inset:0 auto 0 0;width:${a*50}%"></i></span><span>${t}</span></div>`).join('')+'<p style="margin-top:8px">Dark: normal. Pale: for a moment, or when a motor is blocked. Laser and brain are counted at 5\u00a0V.</p>';
@@ -357,7 +356,7 @@ function wire(w,i){const p=V(P[w.a],w.oa),q=V(P[w.b],w.ob),d=p.distanceTo(q),m=p
  const p1=p.clone().lerp(m,.4);p1.y=Math.max(p1.y,p.y+.35);const q1=q.clone().lerp(m,.4);q1.y=Math.max(q1.y,q.y+.35);w.curve=new T.CatmullRomCurve3([p,p1,m,q1,q]);w.mesh.geometry.dispose();w.mesh.geometry=new T.TubeGeometry(w.curve,28,w.r,7);w.len=d}
 
 /* labels */
-function tap(k){const q=P[k].userData.slide;if(S[cur].id==='resistors'&&PATH[k])return choose(k);show(S.findIndex(s=>s.id===q));if(q==='resistors'&&PATH[k])choose(k)}
+function tap(k){const q=P[k].userData.slide;if(S[cur].id==='resistors'&&PATH[k])return choose(k);goTo(q);if(q==='resistors'&&PATH[k])choose(k)}
 const tags={};for(const k in P)if(P[k].userData.label){const e=document.createElement('div');e.className='tag';e.onclick=()=>tap(k);e.textContent=P[k].userData.label;stage.append(e);tags[k]=e}
 
 let az=.75,el=.72,di=40,ta=.75,te=.72,td=40;const at=new T.Vector3(0,5,0),tt=at.clone();
@@ -395,7 +394,7 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/10
  const D=id==='motors'||id==='driver'?drive:[0,0];if(!calm)['L','R'].forEach((q,i)=>{run[q]+=(D[i]-run[q])*k;if(Math.abs(run[q])>.004){off[1-i]+=run[q]*dt*9;lay(1-i);spin['motor'+q].rotation.x+=run[q]*dt*4;wheels.forEach(([m,s])=>{if((s>0)===(i===0))m.rotation.x+=run[q]*dt*4})}});
  ren.render(sc,cam);
  const all=S[cur].p==='*'||S[cur].lead||S[cur].p.split(' ').length>4,on=S[cur].p==='*'?null:S[cur].p.split(' '),box=[],A=[];let lines='';
- for(const q in tags){const vis=on?on.includes(q):!P[q].userData.sub;tags[q].style.display=vis?'block':'none';if(!vis)continue;const cls='tag'+((pick?pick===q:!all&&P[q].userData.slide===id)?' now':'');if(tags[q].className!==cls)tags[q].className=cls;
+ for(const q in tags){const vis=on?on.includes(q):!P[q].userData.sub;tags[q].style.display=vis?'block':'none';if(!vis)continue;const cls='tag'+((pick?pick===q:!all&&where(P[q].userData.slide)===cur)?' now':'');if(tags[q].className!==cls)tags[q].className=cls;
   v3.copy(P[q].position);v3.y+=q==='lidar'?2.4:q==='battery'?1.6:.4;if(q==='tracks')v3.set(7.4,5.4,-3);v3.project(cam);A.push([q,(v3.x*.5+.5)*vw,(.5-v3.y*.5)*vh])}
  if(all){A.sort((a,b)=>a[1]-b[1]);const half=Math.ceil(A.length/2);[A.slice(0,half),A.slice(half)].forEach((L,side)=>{L.sort((a,b)=>a[2]-b[2]);const h=30,top=vh<430?46:64,room=vh-top-36,gap=Math.min(44,room/L.length);let y0=Math.max(top,Math.min(vh-36-gap*L.length,L.reduce((n,l)=>n+l[2],0)/L.length-gap*L.length/2));
    L.forEach(([q,x,y],i)=>{const e=tags[q],w=e.offsetWidth,ty=y0+i*gap,tx=side?vw-w-8:8;e.style.transform=`translate(${tx}px,${ty}px)`;const ex=side?tx:tx+w,ey=ty+e.offsetHeight/2;lines+=`<path d="M${ex} ${ey}L${x.toFixed(1)} ${y.toFixed(1)}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6"/>`})})}
@@ -440,9 +439,9 @@ grip.onpointermove=e=>{if(grip.classList.contains('on'))setSize((beside()?e.clie
 grip.onpointerup=grip.onpointercancel=()=>{grip.classList.remove('on');keep()};
 grip.ondblclick=()=>{delete size[beside()?'side':'top'];sizes();keep()};
 grip.onkeydown=e=>{const d={ArrowLeft:-3,ArrowUp:-3,ArrowRight:3,ArrowDown:3}[e.key];if(d){e.preventDefault();e.stopPropagation();setSize(part()+d);keep()}};
-const fromHash=()=>S.findIndex(s=>s.id===location.hash.slice(1));
-addEventListener('hashchange',()=>{const i=fromHash();if(i>=0&&i!==cur)show(i,true)});
-gauge();show(Math.max(0,fromHash()),true);
+const fromHash=()=>where(location.hash.slice(1));
+addEventListener('hashchange',()=>{const i=fromHash();if(i>=0&&i!==cur)goTo(location.hash.slice(1),true)});
+gauge();if(fromHash()>0)goTo(location.hash.slice(1),true);else show(0,true);
 }
 </script>
 </body>
