@@ -11,7 +11,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,"Segoe UI",sans-serif;display:grid;grid-template:minmax(0,46fr) auto minmax(0,54fr) auto/minmax(0,1fr);grid-template-areas:"stage" "find" "deck" "nav";overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,"Segoe UI",sans-serif;display:grid;grid-template:minmax(0,var(--a,46fr)) auto minmax(0,var(--b,54fr)) auto/minmax(0,1fr);grid-template-areas:"stage" "find" "deck" "nav";overflow:hidden}
 h1,h2{font-family:"Barlow Semi Condensed",Barlow,sans-serif;margin:0;line-height:1.08}
 #stage{grid-area:stage;position:relative;background:var(--stage);overflow:hidden}
 #stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
@@ -52,17 +52,30 @@ svg text{font:600 14px Barlow,sans-serif;fill:var(--ink)}svg .s{fill:var(--soft)
 #nav button:last-child{justify-self:end;background:var(--ink);color:var(--bg)}#nav button:first-child{justify-self:start}
 #count{font-variant-numeric:tabular-nums;color:var(--soft)}
 @media(max-width:480px){.lab svg text{font-size:20px}#full{display:none}h1{font-size:18px;top:18px}.tag{font-size:13px;padding:5px 6px}}
-@media(min-width:900px){body{grid-template:auto minmax(0,1fr) auto/minmax(0,1.35fr) minmax(400px,1fr);grid-template-areas:"stage find" "stage deck" "stage nav"}#find{flex-wrap:wrap;overflow:visible;border-top:0}section{padding:22px 28px 28px}h2{font-size:42px}h1{font-size:26px;left:22px;top:16px}.top{grid-template-columns:minmax(0,1fr) 170px}.tag{font-size:15px}}
-@media(max-height:520px) and (max-width:899px){body{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr);grid-template-areas:"stage find" "stage deck" "stage nav"}}
+@media(min-width:900px){body{grid-template:auto minmax(0,1fr) auto/minmax(0,var(--c,57fr)) minmax(0,var(--d,43fr));grid-template-areas:"stage find" "stage deck" "stage nav"}#find{flex-wrap:wrap;overflow:visible;border-top:0}section{padding:22px 28px 28px}h2{font-size:42px}h1{font-size:26px;left:22px;top:16px}.top{grid-template-columns:minmax(0,1fr) 170px}.tag{font-size:15px}}
+@media(max-height:520px) and (max-width:899px){body{grid-template:auto minmax(0,1fr) auto/minmax(0,var(--c,50fr)) minmax(0,var(--d,50fr));grid-template-areas:"stage find" "stage deck" "stage nav"}}
+#grip{position:fixed;z-index:3;touch-action:none;display:grid;place-items:center;border-radius:6px}
+#grip::before{content:"";background:var(--ink);border:2px solid var(--bg);border-radius:6px;width:52px;height:9px}
+#grip.side{cursor:col-resize}#grip.side::before{width:9px;height:52px}#grip:not(.side){cursor:row-resize}
+#grip:hover::before,#grip:focus-visible::before,#grip.on::before{background:var(--red)}#grip:focus-visible{outline:3px solid var(--red)}
+body.solo{grid-template:minmax(0,1fr)/minmax(0,1fr);grid-template-areas:"stage"}
+.solo #find,.solo #deck,.solo #grip,.solo #hint,.solo #full{display:none}
+.solo #nav{position:fixed;inset:auto 0 0;border:0;pointer-events:none}.solo #nav button{pointer-events:auto}
+.solo #count{background:var(--bg);color:var(--ink);padding:4px 10px;border-radius:6px}
+@media(min-width:481px){#deck,#stage{container-type:inline-size}
+@container(max-width:460px){section .top{grid-template-columns:minmax(0,1fr) 110px}section h2{font-size:30px}section{padding:16px 16px 24px}}
+@container(max-width:350px){section .top{grid-template-columns:minmax(0,1fr)}section .top img{max-width:180px;margin-bottom:12px}}
+@container(max-width:500px){#stage h1,h1{display:none}}}
 </style>
 </head>
 <body>
 <div id="stage">
   <h1>Robot electrical tour</h1>
-  <div class="tools"><button id="open" aria-pressed="false">Open up</button><button id="full">Full screen</button></div>
+  <div class="tools"><button id="open" aria-pressed="false">Open up</button><button id="solo" aria-pressed="false">3D only</button><button id="full">Full screen</button></div>
   <svg id="lead" aria-hidden="true"></svg>
   <div id="hint">Drag to turn. Tap a name or a part. Positions are simplified.</div>
 </div>
+<div id="grip" role="separator" tabindex="0" aria-label="Drag to change the size of the 3D view and the text"></div>
 <nav id="find" aria-label="Find a part"></nav>
 <main id="deck" tabindex="-1"></main>
 <div id="nav"><button id="prev">Back</button><span id="count" aria-live="polite"></span><button id="next">Next</button></div>
@@ -326,7 +339,7 @@ go3(true);requestAnimationFrame(frame);
 /* ---------- moving through the slides ---------- */
 const deck=$('deck');let quiet=0,tidy=0;
 function mark(i){cur=i;const s=S[i];[...$('find').children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));const b=$('find').children[i];$('find').scrollTo({left:b.offsetLeft-$('find').clientWidth/2+b.offsetWidth/2,behavior:calm?'auto':'smooth'});
- $('count').textContent=`${i+1} of ${S.length}`;$('prev').disabled=!i;$('next').disabled=i===S.length-1;drive=[0,0];pick='';path();if(s.id==='driver')bridge();if(s.id==='motors')steer();go3();
+ $('count').textContent=document.body.classList.contains('solo')?s.c:`${i+1} of ${S.length}`;$('prev').disabled=!i;$('next').disabled=i===S.length-1;drive=[0,0];pick='';path();if(s.id==='driver')bridge();if(s.id==='motors')steer();go3();
  try{history.replaceState(null,'','#'+s.id)}catch(e){}}
 function show(i,jump){i=Math.max(0,Math.min(S.length-1,i));if(i<0)return;quiet=Date.now()+700;deck.scrollTo({left:i*deck.clientWidth,behavior:jump||calm||Math.abs(i-cur)>1?'instant':'smooth'});mark(i);clearTimeout(tidy);tidy=setTimeout(()=>{if(Math.abs(deck.scrollLeft-cur*deck.clientWidth)>2)deck.scrollTo({left:cur*deck.clientWidth,behavior:'instant'})},720)}
 deck.addEventListener('scroll',()=>{if(Date.now()<quiet)return;const i=Math.round(deck.scrollLeft/deck.clientWidth);if(i!==cur&&S[i])mark(i)},{passive:true});
@@ -337,6 +350,25 @@ const rd=new ResizeObserver(()=>{quiet=Date.now()+300;deck.scrollLeft=cur*deck.c
 if(!document.documentElement.requestFullscreen)$('full').hidden=true;
 $('full').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{$('full').hidden=true})};
 document.addEventListener('fullscreenchange',()=>$('full').textContent=document.fullscreenElement?'Exit':'Full screen');
+/* 3D only: fills the page, and the whole screen where the browser allows it */
+const doc=document.documentElement;let mine=false;
+function solo(v){document.body.classList.toggle('solo',v);$('solo').setAttribute('aria-pressed',v);$('solo').textContent=v?'Show text':'3D only';$('count').textContent=v?S[cur].c:`${cur+1} of ${S.length}`}
+$('solo').onclick=()=>{const v=!document.body.classList.contains('solo');solo(v);if(v&&!document.fullscreenElement&&doc.requestFullscreen)doc.requestFullscreen().then(()=>mine=true).catch(()=>{});if(!v&&mine&&document.fullscreenElement)document.exitFullscreen()};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&mine){mine=false;solo(false)}});
+/* bar between the 3D view and the text: drag, arrow keys, double click to reset */
+const grip=$('grip'),stg=$('stage'),size={};try{Object.assign(size,JSON.parse(localStorage.getItem('tour-size')||'{}'))}catch(e){}
+const beside=()=>stg.offsetWidth<innerWidth-2;
+function sizes(){for(const[k,a,b]of[['side','--c','--d'],['top','--a','--b']])if(size[k]>0&&size[k]<100){doc.style.setProperty(a,size[k]+'fr');doc.style.setProperty(b,100-size[k]+'fr')}else{doc.style.removeProperty(a);doc.style.removeProperty(b)}}
+function setSize(v){size[beside()?'side':'top']=Math.max(25,Math.min(80,v));sizes()}
+function keep(){try{localStorage.setItem('tour-size',JSON.stringify(size))}catch(e){}}
+const room=()=>beside()?innerWidth:innerHeight-$('find').offsetHeight-$('nav').offsetHeight,part=()=>(beside()?stg.offsetWidth:stg.offsetHeight)/room()*100;
+function seat(){if(document.body.classList.contains('solo'))return;const b=beside(),w=stg.offsetWidth,h=stg.offsetHeight;grip.className=(b?'side':'')+(grip.classList.contains('on')?' on':'');grip.setAttribute('aria-orientation',b?'vertical':'horizontal');grip.setAttribute('aria-valuenow',Math.round(part()));grip.style.cssText=b?`left:${w-10}px;top:${h/2-40}px;width:20px;height:80px`:`left:${w/2-45}px;top:${h-11}px;width:90px;height:22px`}
+new ResizeObserver(seat).observe(stg);sizes();
+grip.onpointerdown=e=>{grip.setPointerCapture(e.pointerId);grip.classList.add('on');e.preventDefault()};
+grip.onpointermove=e=>{if(grip.classList.contains('on'))setSize((beside()?e.clientX:e.clientY)/room()*100)};
+grip.onpointerup=grip.onpointercancel=()=>{grip.classList.remove('on');keep()};
+grip.ondblclick=()=>{delete size[beside()?'side':'top'];sizes();keep()};
+grip.onkeydown=e=>{const d={ArrowLeft:-3,ArrowUp:-3,ArrowRight:3,ArrowDown:3}[e.key];if(d){e.preventDefault();e.stopPropagation();setSize(part()+d);keep()}};
 const fromHash=()=>S.findIndex(s=>s.id===location.hash.slice(1));
 addEventListener('hashchange',()=>{const i=fromHash();if(i>=0&&i!==cur)show(i,true)});
 buck();bridge();steer();gauge();cable();show(Math.max(0,fromHash()),true);
