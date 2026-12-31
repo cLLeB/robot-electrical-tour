@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Robot electrical tour</title>
-<meta name="description" content="An interactive 3D slideshow of the electrical system in a small tracked robot. Turn the model, tap a part to see its name, job, limits and photo, and play with moving diagrams of the H-bridge, step-down converter, battery and cables. An exploded view for explaining a machine without having it in front of you.">
+<meta name="description" content="An interactive 3D slideshow of the electrical system in a small tracked robot. Turn the model, tap a part to see its name, job, limits and photo, and play with moving diagrams of the H-bridge, battery and cables. An exploded view for explaining a machine without having it in front of you.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -109,7 +109,7 @@ const S=[
  b:`<p>The guard. It opens electronic switches when the battery is in danger.</p><ul><li>Cuts at a short circuit</li><li>Cuts when the cells are too empty, about 6.0 V together</li><li>It is the <b>last</b> guard: the program stops the motors earlier</li></ul>`},
 {id:'switch',c:'Switch',t:'Main switch',n:'DS12A',img:'switch',p:'switch',w:'main',cam:[-.9,.6,16],
  b:`<p>Cuts all the power by hand, in the plus wire.</p><ul><li>The surest way to stop the robot</li><li>It also works when the Wi-Fi is gone</li><li>Always off before touching a wire</li></ul>`},
-{id:'converters',c:'Converters',t:'Two converters',n:'2 × LM2596 step-down (buck) board',img:'converters',p:'convA convB',w:'power five',cam:[-.6,.8,19],lab:'buck',
+{id:'converters',c:'Converters',t:'Two converters',n:'2 × LM2596 step-down (buck) board',img:'converters',p:'convA convB',w:'power five',cam:[-.6,.8,19],
  b:`<p>They turn 6 to 8.4 V into a steady 5 V, by switching on and off about 150,000 times a second.</p><ul><li><b>A feeds the laser</b>, up to 0.8 A for a moment at start-up</li><li><b>B feeds the brain</b>, so a surge from the laser does not reach it directly</li></ul>`},
 {id:'brain',c:'Brain',t:'Brain',n:'Wemos S2 Mini with ESP32-S2',img:'brain',p:'brain',w:'signal b5',cam:[.35,.85,17],
  b:`<p>A small computer that does everything: it reads the sensors, draws the map, plans the way and orders the motors.</p><ul><li>Runs on 5 V from converter B and makes its own 3.3 V</li><li>Its pins give only <b>weak signals</b>, far too weak for a motor</li><li>It is also the robot's Wi-Fi</li></ul>`},
@@ -135,7 +135,6 @@ const S=[
 
 /* ---------- small moving diagrams ---------- */
 const LAB={
-buck:`<svg viewBox="0 0 560 176" role="img" aria-label="Pulses from the battery become a steady 5 volts"><text x="0" y="18" class="s">Switched on and off</text><text x="320" y="18" class="s">After coil, capacitor</text><g id="pul"></g><path d="M262 90h34m-9-7 9 7-9 7" fill="none" stroke="var(--soft)" stroke-width="2"/><path d="M320 140h230" stroke="var(--line)"/><path id="flat" stroke="var(--red)" stroke-width="4" fill="none"/><text id="v5" x="430" class="n">5 V</text><text id="vin" x="0"></text></svg><label>Battery voltage<input type="range" id="bv" min="6.4" max="8.4" step=".1" value="7.4"></label><p class="out" id="bo"></p>`,
 bridge:`<svg viewBox="0 0 560 214" role="img" aria-label="Four switches around a motor"><g id="hb"></g></svg><div class="row" id="hs"></div><label>Power (PWM)<input type="range" id="hp" min="0" max="60" step="5" value="35"></label><p class="out" id="ho"></p>`,
 steer:`<div class="row" id="st"></div><p class="out" id="so"></p>`,
 path:`<svg viewBox="0 10 560 288" role="img" aria-label="Circuit: battery plus, 47 kilo-ohm, joint, 15 kilo-ohm, ground. The brain pin is connected to the joint."><g id="ps"></g></svg><div class="row" id="pb"></div><p class="out" id="po"></p>`,
@@ -147,11 +146,6 @@ $('find').innerHTML=S.map((s,i)=>`<button data-i="${i}" aria-pressed="false">${s
 
 let cur=0,drive=[0,0],open=0,openTo=0,want=0;
 const run={L:0,R:0};
-
-function buck(){const v=+$('bv').value,d=5/v,h=v*12,P=62;let s='';for(let k=0;k<4;k++)s+=`<rect x="${k*P}" y="${140-h}" width="${P*d}" height="${h}" fill="var(--red)" opacity=".85"/>`;
- $('pul').innerHTML=s+'<path d="M0 140h248" stroke="var(--line)"/>';$('flat').setAttribute('d','M320 80h230');$('v5').setAttribute('y',72);$('vin').setAttribute('y',164);$('vin').textContent=v.toFixed(1)+' V pulses';
- $('bo').textContent=`On for ${Math.round(d*100)} % of the time: ${v.toFixed(1)} V × ${d.toFixed(2)} = 5 V. An emptier battery means longer pulses.`;}
-$('bv').oninput=buck;
 
 const HB={Forward:[1,0,0,1,'Top left and bottom right are closed. Current flows through the motor from left to right.'],Backward:[0,1,1,0,'The other two are closed. Current flows from right to left, so the motor turns the other way.'],Brake:[0,0,1,1,'Both motor ends are joined at the bottom. The motor works against itself and stops quickly.'],Coast:[0,0,0,0,'All open. No current, so the motor just rolls out.']};
 let hst='Forward';
@@ -388,7 +382,7 @@ grip.ondblclick=()=>{delete size[beside()?'side':'top'];sizes();keep()};
 grip.onkeydown=e=>{const d={ArrowLeft:-3,ArrowUp:-3,ArrowRight:3,ArrowDown:3}[e.key];if(d){e.preventDefault();e.stopPropagation();setSize(part()+d);keep()}};
 const fromHash=()=>S.findIndex(s=>s.id===location.hash.slice(1));
 addEventListener('hashchange',()=>{const i=fromHash();if(i>=0&&i!==cur)show(i,true)});
-buck();bridge();steer();gauge();cable();show(Math.max(0,fromHash()),true);
+bridge();steer();gauge();cable();show(Math.max(0,fromHash()),true);
 }
 </script>
 </body>
