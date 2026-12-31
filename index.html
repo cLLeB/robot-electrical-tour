@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Robot electrical tour</title>
-<meta name="description" content="An interactive 3D slideshow of the electrical system in a small tracked robot. Turn the model, tap a part to see its name, job, limits and photo, and play with moving diagrams of the battery and cables. An exploded view for explaining a machine without having it in front of you.">
+<meta name="description" content="An interactive 3D slideshow of the electrical system in a small tracked robot. Turn the model, tap a part to see its name, job, limits and photo, and move the battery gauge. An exploded view for explaining a machine without having it in front of you.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -46,8 +46,6 @@ input[type=range]{width:100%;height:32px;accent-color:var(--red);margin:0}
 svg text{font:600 14px Barlow,sans-serif;fill:var(--ink)}svg .s{fill:var(--soft);font-weight:500}
 
 #pb{gap:6px}#pb button{min-height:40px;padding:0 12px}
-.bar{display:grid;grid-template-columns:112px minmax(0,1fr) 64px;gap:8px;align-items:center;margin:6px 0;font-size:15px}
-.bar i{display:block;height:18px;background:var(--red);border-radius:3px;min-width:2px}
 #nav{grid-area:nav;display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px)) 12px;border-top:1px solid var(--line)}
 #nav button:last-child{justify-self:end;background:var(--ink);color:var(--bg)}#nav button:first-child{justify-self:start}
 #count{font-variant-numeric:tabular-nums;color:var(--soft)}
@@ -124,20 +122,13 @@ const S=[
 {id:'resistors',c:'Two resistors',t:'Two resistors',n:'47 kΩ and 15 kΩ, together a voltage divider',img:'resistors',p:'r47 r15 joint vin gnd brain driver',at:'r47 r15 r47 r15 brain driver',w:'sense pin sgnd',cam:[.12,1.02,13.5],lab:'path',
  b:`<p>They sit in a row between <b>battery plus</b> and <b>ground</b>. The brain measures at the <b>joint</b> in the middle.</p>`},
 {id:'gauge',c:'Battery gauge',t:'Measuring the battery',n:'What the two resistors are for',p:'r47 r15 joint brain',at:'r47 r15 brain',lead:1,w:'sense pin sgnd',cam:[.2,.95,14],lab:'gauge',
- b:`<p>The brain cannot measure 8.4 V: that would damage its pin. Two resistors share the voltage, so the pin sees only about a quarter.</p>`},
-{id:'cables',c:'Cables',t:'Cables and ground',n:'Thick for power, thin for signals',img:'inside',p:'battery protection switch convA convB driver brain motorL motorR lidar',w:'cell main power five vm motor ground',o:1,cam:[.5,1.05,34],lab:'cable',
- b:`<p>Every wire is also a small resistor. <b>Black wires</b> are the shared ground: the way back to the battery, and the same 0 V for every part.</p>`},
-{id:'heat',c:'Heat',t:'Heat and cooling',n:'Passive cooling: air only',p:'battery protection convA convB driver motorL motorR brain',w:'',cam:[.8,.85,32],heat:1,
- b:`<p>There is no fan. The colours show where I <b>expect</b> the most heat, from the calculation. The temperatures have not been measured.</p><ul><li><b>Red:</b> motor driver</li><li><b>Orange:</b> motors, most of all when blocked</li><li><b>Yellow:</b> converter A</li><li><b>Pale:</b> the rest</li></ul>`},
-{id:'safety',c:'Safety',t:'What protects the robot',n:'Four layers, from soft to hard',p:'brain driver protection switch',w:'order main',cam:[-.7,.8,28],
- b:`<ul><li><b>Program:</b> soft start in 0.4 s, at most 60 % power</li><li><b>Watchdog:</b> no fresh orders for 0.3 s and the motors stop</li><li><b>Protection board:</b> short circuit or empty cells</li><li><b>Switch:</b> your hand</li></ul><p>Still missing: a fuse near the battery and a sensor for the motor current.</p>`}
+ b:`<p>The brain cannot measure 8.4 V: that would damage its pin. Two resistors share the voltage, so the pin sees only about a quarter.</p>`}
 ];
 
 /* ---------- small moving diagrams ---------- */
 const LAB={
 path:`<div class="row" id="pb"></div><p class="out" id="po"></p>`,
-gauge:`<label>Battery voltage<input type="range" id="gv" min="5.8" max="8.4" step=".1" value="8.4"></label><svg viewBox="0 0 560 150" role="img" aria-label="Two resistors share the battery voltage"><g id="gs"></g></svg><p class="out" id="go"></p>`,
-cable:`<label>Current<input type="range" id="ca" min="0" max="4" step=".25" value="3"></label><div id="cb"></div><p class="out" id="co"></p>`
+gauge:`<label>Battery voltage<input type="range" id="gv" min="5.8" max="8.4" step=".1" value="8.4"></label><svg viewBox="0 0 560 150" role="img" aria-label="Two resistors share the battery voltage"><g id="gs"></g></svg><p class="out" id="go"></p>`
 };
 $('deck').innerHTML=S.map(s=>`<section id="s-${s.id}" aria-label="${s.t}"><div class="${s.img?'top':''}"><div><h2>${s.t}</h2><p class="name">${s.n}</p></div>${s.img?`<img src="img/${s.img}.jpg" alt="Photo of the real part: ${s.n}">`:''}</div>${s.b}${s.lab?`<div class="lab">${LAB[s.lab]}</div>`:''}</section>`).join('');
 $('find').innerHTML=S.map((s,i)=>`<button data-i="${i}" aria-pressed="false">${s.c}</button>`).join('');
@@ -164,11 +155,6 @@ $('pb').innerHTML=Object.keys(PATH).map(k=>`<button data-k="${k}">${PATH[k][0]}<
 function path(){[...$('pb').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===pick));$('po').textContent=PATH[pick][2];}
 function choose(k){pick=k;path();go3(false,true);$('po').scrollIntoView({block:'nearest'})}
 $('pb').onclick=e=>{const k=e.target.dataset.k;if(k!==undefined)choose(k)};
-
-function cable(){const i=+$('ca').value,R=[['Thin 0.1 mm²',.07],['Thick 0.5 mm²',.014]];
- $('cb').innerHTML=R.map(([n,r])=>`<div class="bar"><span>${n}</span><i style="width:${i*i*r/1.12*100}%"></i><span>${(i*i*r).toFixed(2)} W</span></div>`).join('');
- $('co').textContent=`Heat in 40 cm of copper wire (20 cm there, 20 back) at ${i} A. The thin wire also loses ${(i*.07).toFixed(2)} V, the thick one ${(i*.014).toFixed(2)} V. Example sizes, not measured on the robot.`;}
-$('ca').oninput=cable;
 
 /* ---------- 3D ---------- */
 let go3=()=>{},touched=false;
@@ -260,13 +246,8 @@ const W=[
 ['brain','driver','signal order',0x2f9e63,.1,[1.1,.3,.4],[-.8,.3,.2]],
 ['driver','r47','sense',RED,.09,[.7,.3,-.9],[1.8,0,0]],
 ['joint','brain','pin signal',0x9a5ad0,.09,[0,.1,0],[-1.1,.25,-1.2]],
-['driver','protection','ground',BLK,.16,[-.7,.2,.9],[.4,.2,.5]],
-['convA','protection','ground',BLK,.14,[-.7,.2,1.6],[-.3,.2,.2]],
-['convB','convA','ground',BLK,.13,[-.7,.3,-1.8],[.8,.3,-1.7]],
-['lidar','convA','ground',BLK,.12,[-2.6,-.6,-1],[-.8,.3,1.8]],
-['brain','driver','ground',BLK,.1,[.4,.3,1.6],[-.2,.3,1]],
 ['r15','driver','sgnd',BLK,.09,[1.8,0,0],[-.7,.3,-.9]]
-].map(([a,b,k,c,r,oa,ob])=>{const mat=M(c,{roughness:.5}),mesh=new T.Mesh(new T.BufferGeometry(),mat);mesh.castShadow=true;sc.add(mesh);const dots=[];for(let i=0;i<4;i++){const d=new T.Mesh(new T.SphereGeometry(r*1.55,10,8),new T.MeshBasicMaterial({color:K(/ground|sgnd/.test(k)?0xffffff:0xffd21f)}));sc.add(d);dots.push(d)}return{a,b,k:k.split(' '),r,oa,ob,mat,mesh,dots,show:0}});
+].map(([a,b,k,c,r,oa,ob])=>{const mat=M(c,{roughness:.5}),mesh=new T.Mesh(new T.BufferGeometry(),mat);mesh.castShadow=true;sc.add(mesh);const dots=[];for(let i=0;i<4;i++){const d=new T.Mesh(new T.SphereGeometry(r*1.55,10,8),new T.MeshBasicMaterial({color:K(/sgnd/.test(k)?0xffffff:0xffd21f)}));sc.add(d);dots.push(d)}return{a,b,k:k.split(' '),r,oa,ob,mat,mesh,dots,show:0}});
 const V=(g,o)=>new T.Vector3(g.position.x+o[0],g.position.y+o[1],g.position.z+o[2]);
 function wire(w,i){const p=V(P[w.a],w.oa),q=V(P[w.b],w.ob),d=p.distanceTo(q),m=p.clone().lerp(q,.5);m.y=Math.max(p.y,q.y)*.55+m.y*.45+Math.min(1.5,d*.14)+(i%3)*.2;m.x+=((i%5)-2)*.28;
  const p1=p.clone().lerp(m,.4);p1.y=Math.max(p1.y,p.y+.35);const q1=q.clone().lerp(m,.4);q1.y=Math.max(q1.y,q.y+.35);w.curve=new T.CatmullRomCurve3([p,p1,m,q1,q]);w.mesh.geometry.dispose();w.mesh.geometry=new T.TubeGeometry(w.curve,28,w.r,7);w.len=d}
@@ -277,13 +258,12 @@ const tags={};for(const k in P)if(P[k].userData.label){const e=document.createEl
 
 let az=.75,el=.72,di=40,ta=.75,te=.72,td=40;const at=new T.Vector3(0,5,0),tt=at.clone();
 function place(){for(const k in P){const u=P[k].userData;P[k].position.set(u.base[0],u.base[1]+u.lift*open,u.base[2])}W.forEach(wire)}
-const HEAT={driver:0xd7261c,motorL:0xee7b1f,motorR:0xee7b1f,convA:0xf4c21f,convB:0xf6e7ae,battery:0xf6e7ae,protection:0xf6e7ae,brain:0xf6e7ae};
 go3=(first,keep)=>{const s=S[cur],on=s.p==='*'?null:s.p.split(' '),wk=(pick?PATH[pick][1]:s.w).split(' ');
- for(const k in P){const u=P[k].userData;u.to=!on||on.includes(k)?(pick&&pick!==k?.3:1):.13;const h=s.heat&&HEAT[k];u.mats.forEach(m=>{h?m.color.copy(K(h)):m.color.copy(m.userData.c)})}
+ for(const k in P){const u=P[k].userData;u.to=!on||on.includes(k)?(pick&&pick!==k?.3:1):.13;}
  W.forEach(w=>w.show=w.k.some(k=>wk.includes(k))?1:0);
- if(keep)return;[ta,te,td]=s.cam;while(ta-az>Math.PI)ta-=2*Math.PI;while(ta-az<-Math.PI)ta+=2*Math.PI;lid(s.o||want);
+ if(keep)return;[ta,te,td]=s.cam;while(ta-az>Math.PI)ta-=2*Math.PI;while(ta-az<-Math.PI)ta+=2*Math.PI;lid(want);
  if(first||calm){az=ta;el=te;di=td;at.copy(tt);for(const k in P)P[k].userData.show=P[k].userData.to}};
-function aim(){const s=S[cur],L=s.p==='*'||s.id==='cables'||s.id==='heat'||s.id==='motors'?['tracks','lidar']:(s.at||s.p).split(' ');tt.set(0,0,0);if(L[0]==='tracks')tt.set(0,5+4.5*openTo,0);else{L.forEach(k=>{const u=P[k].userData;tt.add(new T.Vector3(u.base[0],u.base[1]+u.lift*openTo,u.base[2]))});tt.multiplyScalar(1/L.length)}}
+function aim(){const s=S[cur],L=s.p==='*'||s.id==='motors'?['tracks','lidar']:(s.at||s.p).split(' ');tt.set(0,0,0);if(L[0]==='tracks')tt.set(0,5+4.5*openTo,0);else{L.forEach(k=>{const u=P[k].userData;tt.add(new T.Vector3(u.base[0],u.base[1]+u.lift*openTo,u.base[2]))});tt.multiplyScalar(1/L.length)}}
 
 /* touch and mouse */
 const pt=new Map();let moved=0,pin2=0;touched=false;const cvs=ren.domElement;
@@ -358,7 +338,7 @@ grip.ondblclick=()=>{delete size[beside()?'side':'top'];sizes();keep()};
 grip.onkeydown=e=>{const d={ArrowLeft:-3,ArrowUp:-3,ArrowRight:3,ArrowDown:3}[e.key];if(d){e.preventDefault();e.stopPropagation();setSize(part()+d);keep()}};
 const fromHash=()=>S.findIndex(s=>s.id===location.hash.slice(1));
 addEventListener('hashchange',()=>{const i=fromHash();if(i>=0&&i!==cur)show(i,true)});
-gauge();cable();show(Math.max(0,fromHash()),true);
+gauge();show(Math.max(0,fromHash()),true);
 }
 </script>
 </body>

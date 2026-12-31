@@ -7,8 +7,8 @@ An interactive 3D tour of the electrical system in my small tracked robot.
 - Drag to turn the robot, pinch or scroll to zoom
 - Tap a part or its name to see its exact name, photo, job and limits
 - "Open up" lifts the parts apart
-- Moving diagrams: battery gauge and cable heat
+- Move the battery gauge to see what the brain reads
 
-Positions are simplified, and the heat colours are expected, not measured.
+Positions are simplified.
 
 One HTML page, drawn with [three.js](https://threejs.org).
