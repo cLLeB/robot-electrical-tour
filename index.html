@@ -66,6 +66,16 @@ body.solo{grid-template:minmax(0,1fr)/minmax(0,1fr);grid-template-areas:"stage"}
 @container(max-width:460px){section .top{grid-template-columns:minmax(0,1fr) 110px}section h2{font-size:30px}section{padding:16px 16px 24px}}
 @container(max-width:350px){section .top{grid-template-columns:minmax(0,1fr)}section .top img{max-width:180px;margin-bottom:12px}}
 @container(max-width:500px){#stage h1,h1{display:none}}}
+/* phone held sideways: one thin row of names, small bars, so the text gets the height */
+@media(max-height:520px) and (orientation:landscape){
+body{grid-template:auto minmax(0,1fr) auto/minmax(0,var(--c,48fr)) minmax(0,var(--d,52fr));grid-template-areas:"stage find" "stage deck" "stage nav"}
+body.solo{grid-template:minmax(0,1fr)/minmax(0,1fr);grid-template-areas:"stage"}
+#find{flex-wrap:nowrap;overflow-x:auto;padding:4px 10px;gap:5px}#find button{min-height:32px;padding:0 10px;font-size:13px}
+#nav{padding:4px 10px}#nav button{min-height:34px;font-size:14px}
+#deck section{padding:8px 14px 14px}#deck h2{font-size:22px}.name{margin:0 0 6px;font-size:14px}
+#deck .top{grid-template-columns:minmax(0,1fr) 84px;gap:10px}#deck .top img{margin:0}
+#deck p,#deck li{font-size:15px;line-height:1.4}#deck p{margin-bottom:6px}#deck ul{margin-bottom:8px}
+.tools{top:6px;right:14px;gap:6px}.tools button{min-height:34px;padding:0 10px;font-size:13px}#stage h1,#full{display:none}.tag{font-size:12px;padding:4px 6px}.tag.now{font-size:13px}#hint{display:none}}
 </style>
 </head>
 <body>
@@ -329,7 +339,7 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/10
  const all=S[cur].p==='*'||S[cur].lead||S[cur].p.split(' ').length>4,on=S[cur].p==='*'?null:S[cur].p.split(' '),box=[],A=[];let lines='';
  for(const q in tags){const vis=on?on.includes(q):!P[q].userData.sub;tags[q].style.display=vis?'block':'none';if(!vis)continue;const cls='tag'+((pick?pick===q:!all&&P[q].userData.slide===id)?' now':'');if(tags[q].className!==cls)tags[q].className=cls;
   v3.copy(P[q].position);v3.y+=q==='lidar'?2.4:q==='battery'?1.6:.4;if(q==='tracks')v3.set(7.4,5.4,-3);v3.project(cam);A.push([q,(v3.x*.5+.5)*vw,(.5-v3.y*.5)*vh])}
- if(all){A.sort((a,b)=>a[1]-b[1]);const half=Math.ceil(A.length/2);[A.slice(0,half),A.slice(half)].forEach((L,side)=>{L.sort((a,b)=>a[2]-b[2]);const h=30,top=64,room=vh-top-36,gap=Math.min(44,room/L.length);let y0=Math.max(top,Math.min(vh-36-gap*L.length,L.reduce((n,l)=>n+l[2],0)/L.length-gap*L.length/2));
+ if(all){A.sort((a,b)=>a[1]-b[1]);const half=Math.ceil(A.length/2);[A.slice(0,half),A.slice(half)].forEach((L,side)=>{L.sort((a,b)=>a[2]-b[2]);const h=30,top=vh<430?46:64,room=vh-top-36,gap=Math.min(44,room/L.length);let y0=Math.max(top,Math.min(vh-36-gap*L.length,L.reduce((n,l)=>n+l[2],0)/L.length-gap*L.length/2));
    L.forEach(([q,x,y],i)=>{const e=tags[q],w=e.offsetWidth,ty=y0+i*gap,tx=side?vw-w-8:8;e.style.transform=`translate(${tx}px,${ty}px)`;const ex=side?tx:tx+w,ey=ty+e.offsetHeight/2;lines+=`<path d="M${ex} ${ey}L${x.toFixed(1)} ${y.toFixed(1)}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6"/>`})})}
  else A.sort((a,b)=>a[2]-b[2]).forEach(([q,x,y])=>{const e=tags[q],w=e.offsetWidth,h=e.offsetHeight;x=Math.max(6,Math.min(vw-w-6,x-w/2));y=Math.max(60,Math.min(vh-h-10,y-h-12));for(let n=0;n<12;n++){const c=box.find(b=>x<b[0]+b[2]+4&&x+w+4>b[0]&&y<b[1]+b[3]+3&&y+h+3>b[1]);if(!c)break;y=c[1]+c[3]+4}box.push([x,y,w,h]);e.style.transform=`translate(${x}px,${y}px)`});
  $('lead').innerHTML=lines;$('hint').hidden=cur>0||touched}
@@ -338,7 +348,7 @@ go3(true);requestAnimationFrame(frame);
 
 /* ---------- moving through the slides ---------- */
 const deck=$('deck');let quiet=0,tidy=0;
-function mark(i){cur=i;const s=S[i];[...$('find').children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));const b=$('find').children[i];$('find').scrollTo({left:b.offsetLeft-$('find').clientWidth/2+b.offsetWidth/2,behavior:calm?'auto':'smooth'});
+function mark(i){cur=i;const s=S[i];[...$('find').children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));const b=$('find').children[i];$('find').scrollTo({left:b.offsetLeft-$('find').offsetLeft-$('find').clientWidth/2+b.offsetWidth/2,behavior:calm?'auto':'smooth'});
  $('count').textContent=document.body.classList.contains('solo')?s.c:`${i+1} of ${S.length}`;$('prev').disabled=!i;$('next').disabled=i===S.length-1;drive=[0,0];pick='';path();if(s.id==='driver')bridge();if(s.id==='motors')steer();go3();
  try{history.replaceState(null,'','#'+s.id)}catch(e){}}
 function show(i,jump){i=Math.max(0,Math.min(S.length-1,i));if(i<0)return;quiet=Date.now()+700;deck.scrollTo({left:i*deck.clientWidth,behavior:jump||calm||Math.abs(i-cur)>1?'instant':'smooth'});mark(i);clearTimeout(tidy);tidy=setTimeout(()=>{if(Math.abs(deck.scrollLeft-cur*deck.clientWidth)>2)deck.scrollTo({left:cur*deck.clientWidth,behavior:'instant'})},720)}
