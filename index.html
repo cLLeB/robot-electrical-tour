@@ -115,7 +115,7 @@ const S=[
  b:`<p>A small computer that does everything: it reads the sensors, draws the map, plans the way and orders the motors.</p><ul><li>Runs on 5 V from converter B and makes its own 3.3 V</li></ul>`},
 {id:'driver',c:'Motor driver',t:'Motor driver',n:'TB6612FNG on a Pololu 713 board',img:'driver',p:'driver motorL motorR',w:'vm motor order',cam:[.95,.7,23],
  b:`<p>Takes weak orders from the brain and switches the strong motor current. Inside are two <b>H-bridges</b>, one per motor.</p><ul><li>About 1 A steady per motor, 3 A for a moment</li><li>Never both switches on one side: that is a short circuit</li></ul>`},
-{id:'motors',c:'Motors',t:'Motors and tracks',n:'2 × 33GB-520-18.7F, 12 V, 320 turns a minute',img:'motors',p:'motorL motorR tracks',w:'motor',cam:[.7,.6,34],lab:'steer',
+{id:'motors',c:'Motors',t:'Motors and tracks',n:'2 × 33GB-520-18.7F, 12 V, 320 turns a minute',img:'motors',p:'motorL motorR tracks',w:'motor',cam:[.7,.6,34],
  b:`<p>One motor per track. The robot has no steering wheel: it steers by the <b>difference</b> between the tracks.</p><ul><li>The gearbox trades speed for force, 18.7 to 1</li><li>A blocked motor draws the most current</li></ul>`},
 {id:'laser',c:'Laser',t:'Laser scanner',n:'Slamtec RPLIDAR C1',img:'lidar',p:'lidar',w:'a5 uart',cam:[.6,.5,24],
  b:`<p>Sends out light and times its return. That gives the distance to the walls.</p><ul><li>10 turns a second, about 500 distances a turn</li><li>5 V from converter A</li><li>Two data wires to the brain (<b>UART</b>, pins 13 and 14)</li></ul>`},
@@ -135,7 +135,6 @@ const S=[
 
 /* ---------- small moving diagrams ---------- */
 const LAB={
-steer:`<div class="row" id="st"></div><p class="out" id="so"></p>`,
 path:`<svg viewBox="0 10 560 288" role="img" aria-label="Circuit: battery plus, 47 kilo-ohm, joint, 15 kilo-ohm, ground. The brain pin is connected to the joint."><g id="ps"></g></svg><div class="row" id="pb"></div><p class="out" id="po"></p>`,
 gauge:`<label>Battery voltage<input type="range" id="gv" min="5.8" max="8.4" step=".1" value="8.4"></label><svg viewBox="0 0 560 150" role="img" aria-label="Two resistors share the battery voltage"><g id="gs"></g></svg><p class="out" id="go"></p>`,
 cable:`<label>Current<input type="range" id="ca" min="0" max="4" step=".25" value="3"></label><div id="cb"></div><p class="out" id="co"></p>`
@@ -145,12 +144,6 @@ $('find').innerHTML=S.map((s,i)=>`<button data-i="${i}" aria-pressed="false">${s
 
 let cur=0,drive=[0,0],open=0,openTo=0,want=0;
 const run={L:0,R:0};
-
-const ST={Forward:[1,1,'Both tracks forward: it goes straight.'],'Turn left':[-1,1,'Left track backward, right track forward: it turns left on the spot.'],'Turn right':[1,-1,'Right track backward, left track forward: it turns right on the spot.'],'Wide curve':[1,.55,'Both forward, the right one slower: a smooth curve to the right.'],Stop:[0,0,'Both tracks stand still.']};
-let sst='Forward';
-$('st').innerHTML=Object.keys(ST).map(k=>`<button data-k="${k}">${k}</button>`).join('');
-function steer(){const q=ST[sst];[...$('st').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===sst));$('so').textContent=q[2]+' Watch the tracks above.';if(S[cur].id==='motors')drive=[q[0]*.7,q[1]*.7];}
-$('st').onclick=e=>{const k=e.target.dataset.k;if(k){sst=k;steer()}};
 
 function gauge(){const v=+$('gv').value,p=v*15/62,x=q=>20+q/8.4*520;
  $('gs').innerHTML=`<rect x="20" y="34" width="${x(v)-20}" height="26" fill="var(--soft)" opacity=".45"/><rect x="20" y="96" width="${x(p)-20}" height="26" fill="var(--red)"/><text x="20" y="26">Battery ${v.toFixed(1)} V</text><text x="20" y="88">Brain pin sees ${p.toFixed(2)} V</text><path d="M${x(3.3)} 90v38" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 4"/><text x="${x(3.3)+6}" y="114" class="s">3.3 V is the limit</text>`;
@@ -334,7 +327,7 @@ go3(true);requestAnimationFrame(frame);
 /* ---------- moving through the slides ---------- */
 const deck=$('deck');let quiet=0,tidy=0;
 function mark(i){cur=i;const s=S[i];[...$('find').children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));const b=$('find').children[i];$('find').scrollTo({left:b.offsetLeft-$('find').offsetLeft-$('find').clientWidth/2+b.offsetWidth/2,behavior:calm?'auto':'smooth'});
- $('count').textContent=document.body.classList.contains('solo')?s.c:`${i+1} of ${S.length}`;$('prev').disabled=!i;$('next').disabled=i===S.length-1;drive=[0,0];pick='';path();if(s.id==='driver')drive=[.58,.58];if(s.id==='motors')steer();go3();
+ $('count').textContent=document.body.classList.contains('solo')?s.c:`${i+1} of ${S.length}`;$('prev').disabled=!i;$('next').disabled=i===S.length-1;drive=[0,0];pick='';path();if(s.id==='driver')drive=[.58,.58];if(s.id==='motors')drive=[.7,.7];go3();
  try{history.replaceState(null,'','#'+s.id)}catch(e){}}
 function show(i,jump){i=Math.max(0,Math.min(S.length-1,i));if(i<0)return;quiet=Date.now()+700;deck.scrollTo({left:i*deck.clientWidth,behavior:jump||calm||Math.abs(i-cur)>1?'instant':'smooth'});mark(i);clearTimeout(tidy);tidy=setTimeout(()=>{if(Math.abs(deck.scrollLeft-cur*deck.clientWidth)>2)deck.scrollTo({left:cur*deck.clientWidth,behavior:'instant'})},720)}
 deck.addEventListener('scroll',()=>{if(Date.now()<quiet)return;const i=Math.round(deck.scrollLeft/deck.clientWidth);if(i!==cur&&S[i])mark(i)},{passive:true});
@@ -369,7 +362,7 @@ grip.ondblclick=()=>{delete size[beside()?'side':'top'];sizes();keep()};
 grip.onkeydown=e=>{const d={ArrowLeft:-3,ArrowUp:-3,ArrowRight:3,ArrowDown:3}[e.key];if(d){e.preventDefault();e.stopPropagation();setSize(part()+d);keep()}};
 const fromHash=()=>S.findIndex(s=>s.id===location.hash.slice(1));
 addEventListener('hashchange',()=>{const i=fromHash();if(i>=0&&i!==cur)show(i,true)});
-steer();gauge();cable();show(Math.max(0,fromHash()),true);
+gauge();cable();show(Math.max(0,fromHash()),true);
 }
 </script>
 </body>
