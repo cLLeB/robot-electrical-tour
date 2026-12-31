@@ -135,7 +135,7 @@ const S=[
 
 /* ---------- small moving diagrams ---------- */
 const LAB={
-path:`<svg viewBox="0 10 560 288" role="img" aria-label="Circuit: battery plus, 47 kilo-ohm, joint, 15 kilo-ohm, ground. The brain pin is connected to the joint."><g id="ps"></g></svg><div class="row" id="pb"></div><p class="out" id="po"></p>`,
+path:`<div class="row" id="pb"></div><p class="out" id="po"></p>`,
 gauge:`<label>Battery voltage<input type="range" id="gv" min="5.8" max="8.4" step=".1" value="8.4"></label><svg viewBox="0 0 560 150" role="img" aria-label="Two resistors share the battery voltage"><g id="gs"></g></svg><p class="out" id="go"></p>`,
 cable:`<label>Current<input type="range" id="ca" min="0" max="4" step=".25" value="3"></label><div id="cb"></div><p class="out" id="co"></p>`
 };
@@ -161,11 +161,7 @@ r15:['15 kΩ','sgnd','The small one. It keeps the last quarter: 8.4 V × 15 ÷ 6
 gnd:['Ground','sgnd','0 V. It lands on the ground of the motor driver, the shared way back to battery minus. If this wire came off, the pin would be pulled up towards the full battery voltage. That could damage it.']};
 let pick='';
 $('pb').innerHTML=Object.keys(PATH).map(k=>`<button data-k="${k}">${PATH[k][0]}</button>`).join('');
-function path(){const on=k=>pick===k,box=(k,x,y,w,h,t)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="${on(k)?'var(--red)':'var(--bg)'}" stroke="${on(k)?'var(--red)':'var(--ink)'}" stroke-width="3"/><text x="${x+w/2}" y="${y+h/2+6}" text-anchor="middle"${on(k)?' style="fill:var(--on)"':''}>${t}</text>`,hot=(k,d)=>on(k)?`<path d="${d}" fill="none" stroke="var(--red)" stroke-width="8"/>`:'';
- $('ps').innerHTML=`<path d="M90 118V42H280V262H90V184M280 151H410" fill="none" stroke="var(--soft)" stroke-width="3"/>`+hot('vin','M90 118V42H280V66')+hot('gnd','M280 236V262H90V184')+hot('brain','M280 151H410')+(pick?'':`<path d="M90 118V42H280V262H90V184" fill="none" stroke="var(--red)" stroke-width="5" stroke-dasharray="10 10">${calm?'':'<animate attributeName="stroke-dashoffset" from="20" to="0" dur=".9s" repeatCount="indefinite"/>'}</path>`)
- +box('bat',40,118,100,66,'Battery')+box('r47',228,66,104,60,'47 kΩ')+box('r15',228,176,104,60,'15 kΩ')+box('brain',410,122,140,58,'Brain pin 1')
- +`<circle cx="280" cy="151" r="${on('joint')?14:9}" fill="${on('joint')?'var(--red)':'var(--ink)'}"/><path d="M280 262v12M260 275h40M267 283h26M274 291h12" stroke="${on('gnd')?'var(--red)':'var(--ink)'}" stroke-width="3" fill="none"/><text x="70" y="110" text-anchor="middle">+</text><text x="70" y="204" text-anchor="middle">−</text><text x="185" y="30" text-anchor="middle">8.4 V</text><text x="371" y="140" text-anchor="middle">2.03 V</text><text x="312" y="288">0 V, ground</text>`;
- [...$('pb').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===pick));$('po').textContent=PATH[pick][2];}
+function path(){[...$('pb').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===pick));$('po').textContent=PATH[pick][2];}
 function choose(k){pick=k;path();go3(false,true);$('po').scrollIntoView({block:'nearest'})}
 $('pb').onclick=e=>{const k=e.target.dataset.k;if(k!==undefined)choose(k)};
 
