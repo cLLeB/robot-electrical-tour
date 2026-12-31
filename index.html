@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Robot electrical tour</title>
-<meta name="description" content="An interactive 3D slideshow of the electrical system in a small tracked robot. Turn the model, tap a part to see its name, job, limits and photo, and play with moving diagrams of the H-bridge, battery and cables. An exploded view for explaining a machine without having it in front of you.">
+<meta name="description" content="An interactive 3D slideshow of the electrical system in a small tracked robot. Turn the model, tap a part to see its name, job, limits and photo, and play with moving diagrams of the battery and cables. An exploded view for explaining a machine without having it in front of you.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -113,7 +113,7 @@ const S=[
  b:`<p>They turn 6 to 8.4 V into a steady 5 V, by switching on and off about 150,000 times a second.</p><ul><li><b>A feeds the laser</b>, up to 0.8 A for a moment at start-up</li><li><b>B feeds the brain</b>, so a surge from the laser does not reach it directly</li></ul>`},
 {id:'brain',c:'Brain',t:'Brain',n:'Wemos S2 Mini with ESP32-S2',img:'brain',p:'brain',w:'signal b5',cam:[.35,.85,17],
  b:`<p>A small computer that does everything: it reads the sensors, draws the map, plans the way and orders the motors.</p><ul><li>Runs on 5 V from converter B and makes its own 3.3 V</li><li>Its pins give only <b>weak signals</b>, far too weak for a motor</li><li>It is also the robot's Wi-Fi</li></ul>`},
-{id:'driver',c:'Motor driver',t:'Motor driver',n:'TB6612FNG on a Pololu 713 board',img:'driver',p:'driver motorL motorR',w:'vm motor order',cam:[.95,.7,23],lab:'bridge',
+{id:'driver',c:'Motor driver',t:'Motor driver',n:'TB6612FNG on a Pololu 713 board',img:'driver',p:'driver motorL motorR',w:'vm motor order',cam:[.95,.7,23],
  b:`<p>Takes weak orders from the brain and switches the strong motor current. Inside are two <b>H-bridges</b>, one per motor.</p><ul><li>About 1 A steady per motor, 3 A for a moment</li><li>Never both switches on one side: that is a short circuit</li></ul>`},
 {id:'motors',c:'Motors',t:'Motors and tracks',n:'2 × 33GB-520-18.7F, 12 V, 320 turns a minute',img:'motors',p:'motorL motorR tracks',w:'motor',cam:[.7,.6,34],lab:'steer',
  b:`<p>One motor per track. The robot has no steering wheel: it steers by the <b>difference</b> between the tracks.</p><ul><li>The gearbox trades speed for force, 18.7 to 1</li><li>A blocked motor draws the most current</li></ul>`},
@@ -135,7 +135,6 @@ const S=[
 
 /* ---------- small moving diagrams ---------- */
 const LAB={
-bridge:`<svg viewBox="0 0 560 214" role="img" aria-label="Four switches around a motor"><g id="hb"></g></svg><div class="row" id="hs"></div><label>Power (PWM)<input type="range" id="hp" min="0" max="60" step="5" value="35"></label><p class="out" id="ho"></p>`,
 steer:`<div class="row" id="st"></div><p class="out" id="so"></p>`,
 path:`<svg viewBox="0 10 560 288" role="img" aria-label="Circuit: battery plus, 47 kilo-ohm, joint, 15 kilo-ohm, ground. The brain pin is connected to the joint."><g id="ps"></g></svg><div class="row" id="pb"></div><p class="out" id="po"></p>`,
 gauge:`<label>Battery voltage<input type="range" id="gv" min="5.8" max="8.4" step=".1" value="8.4"></label><svg viewBox="0 0 560 150" role="img" aria-label="Two resistors share the battery voltage"><g id="gs"></g></svg><p class="out" id="go"></p>`,
@@ -146,18 +145,6 @@ $('find').innerHTML=S.map((s,i)=>`<button data-i="${i}" aria-pressed="false">${s
 
 let cur=0,drive=[0,0],open=0,openTo=0,want=0;
 const run={L:0,R:0};
-
-const HB={Forward:[1,0,0,1,'Top left and bottom right are closed. Current flows through the motor from left to right.'],Backward:[0,1,1,0,'The other two are closed. Current flows from right to left, so the motor turns the other way.'],Brake:[0,0,1,1,'Both motor ends are joined at the bottom. The motor works against itself and stops quickly.'],Coast:[0,0,0,0,'All open. No current, so the motor just rolls out.']};
-let hst='Forward';
-$('hs').innerHTML=Object.keys(HB).map(k=>`<button data-k="${k}">${k}</button>`).join('');
-function bridge(){const q=HB[hst],pw=+$('hp').value,go=hst==='Forward'?1:hst==='Backward'?-1:0,on=go&&pw>0;
- const sw=(x,y,c)=>`<path d="M${x} ${y-24}v10M${x} ${y+14}v10" stroke="var(--ink)" stroke-width="3"/><path d="M${x} ${y+14}L${c?x:x+18} ${y-14}" stroke="${c?'var(--red)':'var(--soft)'}" stroke-width="6" stroke-linecap="round"/>`;
- const X1=170,X2=390;let p=hst==='Forward'?`M${X1} 24V104H${X2}V186`:hst==='Backward'?`M${X2} 24V104H${X1}V186`:'';
- $('hb').innerHTML=`<path d="M${X1} 24H${X2}M${X1} 186H${X2}M${X1} 80v50M${X2} 80v50M${X1} 104H${X2}" stroke="var(--line)" stroke-width="3" fill="none"/>`+(on?`<path d="${p}" fill="none" stroke="var(--red)" stroke-width="5" stroke-dasharray="10 10">${calm?'':'<animate attributeName="stroke-dashoffset" from="20" to="0" dur=".5s" repeatCount="indefinite"/>'}</path>`:'')+sw(X1,56,q[0])+sw(X2,56,q[1])+sw(X1,154,q[2])+sw(X2,154,q[3])+`<circle cx="280" cy="104" r="36" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/><text x="280" y="109" text-anchor="middle">Motor</text><text x="280" y="17" text-anchor="middle" class="s">Battery +</text><text x="280" y="205" text-anchor="middle" class="s">Ground</text>`;
- [...$('hs').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===hst));
- $('ho').textContent=q[4]+(go?` Power is on ${pw} % of the time, switched 20,000 times a second.`:'');
- if(S[cur].id==='driver')drive=[go*pw/60,go*pw/60];}
-$('hs').onclick=e=>{const k=e.target.dataset.k;if(k){hst=k;bridge()}};$('hp').oninput=bridge;
 
 const ST={Forward:[1,1,'Both tracks forward: it goes straight.'],'Turn left':[-1,1,'Left track backward, right track forward: it turns left on the spot.'],'Turn right':[1,-1,'Right track backward, left track forward: it turns right on the spot.'],'Wide curve':[1,.55,'Both forward, the right one slower: a smooth curve to the right.'],Stop:[0,0,'Both tracks stand still.']};
 let sst='Forward';
@@ -347,7 +334,7 @@ go3(true);requestAnimationFrame(frame);
 /* ---------- moving through the slides ---------- */
 const deck=$('deck');let quiet=0,tidy=0;
 function mark(i){cur=i;const s=S[i];[...$('find').children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));const b=$('find').children[i];$('find').scrollTo({left:b.offsetLeft-$('find').offsetLeft-$('find').clientWidth/2+b.offsetWidth/2,behavior:calm?'auto':'smooth'});
- $('count').textContent=document.body.classList.contains('solo')?s.c:`${i+1} of ${S.length}`;$('prev').disabled=!i;$('next').disabled=i===S.length-1;drive=[0,0];pick='';path();if(s.id==='driver')bridge();if(s.id==='motors')steer();go3();
+ $('count').textContent=document.body.classList.contains('solo')?s.c:`${i+1} of ${S.length}`;$('prev').disabled=!i;$('next').disabled=i===S.length-1;drive=[0,0];pick='';path();if(s.id==='driver')drive=[.58,.58];if(s.id==='motors')steer();go3();
  try{history.replaceState(null,'','#'+s.id)}catch(e){}}
 function show(i,jump){i=Math.max(0,Math.min(S.length-1,i));if(i<0)return;quiet=Date.now()+700;deck.scrollTo({left:i*deck.clientWidth,behavior:jump||calm||Math.abs(i-cur)>1?'instant':'smooth'});mark(i);clearTimeout(tidy);tidy=setTimeout(()=>{if(Math.abs(deck.scrollLeft-cur*deck.clientWidth)>2)deck.scrollTo({left:cur*deck.clientWidth,behavior:'instant'})},720)}
 deck.addEventListener('scroll',()=>{if(Date.now()<quiet)return;const i=Math.round(deck.scrollLeft/deck.clientWidth);if(i!==cur&&S[i])mark(i)},{passive:true});
@@ -382,7 +369,7 @@ grip.ondblclick=()=>{delete size[beside()?'side':'top'];sizes();keep()};
 grip.onkeydown=e=>{const d={ArrowLeft:-3,ArrowUp:-3,ArrowRight:3,ArrowDown:3}[e.key];if(d){e.preventDefault();e.stopPropagation();setSize(part()+d);keep()}};
 const fromHash=()=>S.findIndex(s=>s.id===location.hash.slice(1));
 addEventListener('hashchange',()=>{const i=fromHash();if(i>=0&&i!==cur)show(i,true)});
-bridge();steer();gauge();cable();show(Math.max(0,fromHash()),true);
+steer();gauge();cable();show(Math.max(0,fromHash()),true);
 }
 </script>
 </body>
