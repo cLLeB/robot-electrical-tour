@@ -76,6 +76,10 @@ body.solo{grid-template:minmax(0,1fr)/minmax(0,1fr);grid-template-areas:"stage"}
 #deck .top{grid-template-columns:minmax(0,1fr) 84px;gap:10px}#deck .top img{margin:0}
 #deck p,#deck li{font-size:15px;line-height:1.4}#deck p{margin-bottom:6px}#deck ul{margin-bottom:8px}
 .tools{top:6px;right:14px;gap:6px}.tools button{min-height:34px;padding:0 10px;font-size:13px}#stage h1,#full{display:none}.tag{font-size:12px;padding:4px 6px}.tag.now{font-size:13px}#hint{display:none}}
+/* narrow or low text side: the names stay in one row that slides */
+#find.thin{flex-wrap:nowrap;overflow-x:auto;padding:5px 10px}#find.thin button{min-height:34px;padding:0 10px;font-size:13px}
+@media(min-width:481px){@container(max-width:350px){#deck section{padding:8px 12px 14px}#deck section h2{font-size:22px}#deck section .top{grid-template-columns:minmax(0,1fr) 84px;gap:8px}#deck section .top img{margin:0}#deck .name{font-size:14px;margin-bottom:6px}#deck p,#deck li{font-size:15px;line-height:1.4}}
+@container(max-width:270px){#deck section .top{grid-template-columns:minmax(0,1fr)}#deck section .top img{display:none}}}
 </style>
 </head>
 <body>
@@ -369,11 +373,14 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
 const grip=$('grip'),stg=$('stage'),size={};try{Object.assign(size,JSON.parse(localStorage.getItem('tour-size')||'{}'))}catch(e){}
 const beside=()=>stg.offsetWidth<innerWidth-2;
 function sizes(){for(const[k,a,b]of[['side','--c','--d'],['top','--a','--b']])if(size[k]>0&&size[k]<100){doc.style.setProperty(a,size[k]+'fr');doc.style.setProperty(b,100-size[k]+'fr')}else{doc.style.removeProperty(a);doc.style.removeProperty(b)}}
-function setSize(v){size[beside()?'side':'top']=Math.max(25,Math.min(80,v));sizes()}
+function setSize(v){const b=beside();size[b?'side':'top']=Math.max(25,Math.min(80,b?100-23000/innerWidth:80,v));sizes()}
 function keep(){try{localStorage.setItem('tour-size',JSON.stringify(size))}catch(e){}}
 const room=()=>beside()?innerWidth:innerHeight-$('find').offsetHeight-$('nav').offsetHeight,part=()=>(beside()?stg.offsetWidth:stg.offsetHeight)/room()*100;
-function seat(){if(document.body.classList.contains('solo'))return;const b=beside(),w=stg.offsetWidth,h=stg.offsetHeight;grip.className=(b?'side':'')+(grip.classList.contains('on')?' on':'');grip.setAttribute('aria-orientation',b?'vertical':'horizontal');grip.setAttribute('aria-valuenow',Math.round(part()));grip.style.cssText=b?`left:${w-10}px;top:${h/2-40}px;width:20px;height:80px`:`left:${w/2-45}px;top:${h-11}px;width:90px;height:22px`}
-new ResizeObserver(seat).observe(stg);sizes();
+const names=$('find');
+function center(){const b=names.children[cur];names.scrollLeft=b.offsetLeft-names.offsetLeft-names.clientWidth/2+b.offsetWidth/2}
+names.addEventListener('wheel',e=>{if(names.scrollWidth>names.clientWidth+2&&!e.deltaX){e.preventDefault();names.scrollLeft+=e.deltaY}},{passive:false});
+function seat(){if(document.body.classList.contains('solo'))return;const b=beside(),w=stg.offsetWidth,h=stg.offsetHeight;names.classList.toggle('thin',b&&(innerWidth-w<500||innerHeight<700));center();grip.className=(b?'side':'')+(grip.classList.contains('on')?' on':'');grip.setAttribute('aria-orientation',b?'vertical':'horizontal');grip.setAttribute('aria-valuenow',Math.round(part()));grip.style.cssText=b?`left:${w-10}px;top:${h/2-40}px;width:20px;height:80px`:`left:${w/2-45}px;top:${h-11}px;width:90px;height:22px`}
+new ResizeObserver(()=>requestAnimationFrame(seat)).observe(stg);sizes();
 grip.onpointerdown=e=>{grip.setPointerCapture(e.pointerId);grip.classList.add('on');e.preventDefault()};
 grip.onpointermove=e=>{if(grip.classList.contains('on'))setSize((beside()?e.clientX:e.clientY)/room()*100)};
 grip.onpointerup=grip.onpointercancel=()=>{grip.classList.remove('on');keep()};
